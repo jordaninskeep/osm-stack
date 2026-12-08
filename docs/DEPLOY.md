@@ -21,6 +21,7 @@ Cloudflare Tunnel.
 11. [Public access with a Cloudflare Tunnel](#11-public-access-with-a-cloudflare-tunnel)
 12. [Team access: the Overpass endpoint](#12-team-access-the-overpass-endpoint)
 13. [Operating notes](#13-operating-notes)
+14. [Moving to another host](#14-moving-to-another-host)
 
 ## 1. Choose a server
 
@@ -683,3 +684,71 @@ in-place rotation.
 
 **Keep using the tailnet for your own tooling.** No Access friction, no egress
 through a third party, and no credential to carry — `/api/*` is open there.
+
+## 14. Moving to another host
+
+Everything in the volumes rebuilds from the extract, so a move is a fresh
+deployment plus three things carried over by hand. Build the new host alongside
+the old one and switch the tunnel last; the public hostname is down only for
+the swap.
+
+### 14a. Running in a Proxmox LXC
+
+Docker runs in an unprivileged container with two features enabled. Without
+them `dockerd` fails to start or containers fail to create:
+
+```bash
+pct create <id> local:vztmpl/<debian-13-standard template> \
+  --unprivileged 1 --features nesting=1,keyctl=1 \
+  --memory 10240 --swap 4096 --rootfs <storage>:80 ...
+```
+
+- **Memory caps are limits, not reservations.** If other guests can grow into
+  the host's RAM, run the Overpass import and Planetiler while they are idle:
+  a partial import restarts from the beginning.
+- **Swap** comes from the host's swap, so the advice in step 2 becomes the
+  `--swap` value.
+- **80 GB** leaves room for Docker images, the Planetiler scratch space, and
+  services added later beside Overpass.
+- Install Docker from Docker's **Debian** repository; step 2's commands work
+  with `ubuntu` replaced by `debian` in the repo and key URLs.
+
+### 14b. What to carry over
+
+| What | Why |
+|---|---|
+| `.env` | Tunnel token and settings. Then change the three values below. |
+| `caddy/auth/*.caddy` | Teammates' Overpass credentials. Without them `/api/*` returns 401 to everyone. |
+| Crontab entries | e.g. `scripts/cron-switch-to-minutely.sh`, if the old host still runs it. |
+
+In the copied `.env`:
+
+- **`TS_HOSTNAME` / `TS_DOMAIN`**: a name no running node holds (see step 6),
+  and a fresh `TS_AUTHKEY`.
+- **Replication back to the extract's stream.** A fresh import starts at a
+  Geofabrik extract sequence; a `.env` already switched to planet minutely
+  would replay from the wrong numbering space. Set `OVERPASS_DIFF_URL` to the
+  `-updates/` stream, `OVERPASS_UPDATE_SLEEP=3600`, and comment out
+  `OVERPASS_DIFF_PREPROCESS`. Switch again with
+  `scripts/switch-to-minutely.sh` once the import has caught up.
+- Leave the `public` profile off until the switch below.
+
+### 14c. Switching over
+
+1. Build on the new host (steps 7–8) and verify over the tailnet (step 10).
+2. Stop the tunnel on the old host, then start it on the new one. The token
+   carries the tunnel, so nothing changes in Cloudflare:
+
+   ```bash
+   # old host
+   docker compose --profile public stop cloudflared
+   # new host
+   docker compose --profile public up -d cloudflared
+   ```
+
+3. Check the tunnel shows **HEALTHY** and step 11e passes, then purge the
+   Cloudflare cache (step 13).
+4. Stop the old stack, keeping its volumes until you are sure:
+   `docker compose --profile '*' down`. Remove them later with
+   `docker compose --profile '*' down -v`.
+
