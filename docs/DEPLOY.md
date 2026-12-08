@@ -752,3 +752,45 @@ In the copied `.env`:
    `docker compose --profile '*' down`. Remove them later with
    `docker compose --profile '*' down -v`.
 
+
+## 15. Geocoding (Nominatim)
+
+Optional. Address and place search from the same extract, on the tailnet
+listener at `/nominatim/` only. The public listener has no route for it.
+
+```bash
+docker compose --profile nominatim up -d
+docker compose logs -f nominatim     # done at "Nominatim is ready to accept requests"
+curl -G https://<host>/nominatim/search --data-urlencode 'q=Schiller Park, Columbus' -d format=jsonv2
+```
+
+Set `NOMINATIM_REPLICATION_URL` in `.env` to the extract's `-updates/` stream.
+It stays on the daily stream even after Overpass switches to minutely: address
+data doesn't need minute freshness, and the image can't clip planet diffs.
+
+What the profile turns on, and why:
+
+- **`full` import style**: addresses plus points of interest, so places are
+  found by name.
+- **Wikipedia importance**: well-known places win ties ("Schiller Park" finds
+  the park in Columbus first).
+- **TIGER house numbers**: most homes have no house number in OSM, so without
+  TIGER a residential address finds only the street. TIGER (US Census address
+  ranges) fills the gaps by interpolating along the block, so positions are
+  approximate. It is a US-wide download, applied at import time, and searches
+  use it only with `NOMINATIM_USE_US_TIGER_DATA=yes`, which the image's import
+  does not set; the compose file sets both.
+- **Postgres sizing** for a ~10 GB host. The image's defaults assume a large
+  server; raise the `NOMINATIM_PG_*` values on a bigger one.
+
+Changing the import style or TIGER needs a re-import, which deletes the
+database:
+
+```bash
+docker compose --profile nominatim rm -sf nominatim
+docker volume rm osm_nominatim_db
+docker compose --profile nominatim up -d
+```
+
+Nominatim keeps no query log and the image runs Gunicorn without an access
+log, so searches are not recorded here.

@@ -38,6 +38,13 @@ https://{$TS_DOMAIN} {
 		reverse_proxy martin:3000
 	}
 
+	# Nominatim's API (/search, /reverse, /status) under /nominatim/. Tailnet
+	# only: the public listener has no route for it. 502 means the optional
+	# `nominatim` profile is not running.
+	handle_path /nominatim/* {
+		reverse_proxy nominatim:8080
+	}
+
 	# Overpass API-compatible endpoint, so a client changes only its base URL:
 	#   https://overpass-api.de/api/interpreter  ->  https://<this host>/api/interpreter
 	# Unauthenticated here, like every other route on the tailnet listener.

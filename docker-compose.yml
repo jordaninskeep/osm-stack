@@ -158,6 +158,57 @@ services:
     # No published port: Caddy reaches it over the compose network, and the
     # public route is behind basic auth.
 
+  # Geocoding (address and place search), on the tailnet listener at
+  # /nominatim/. Built from the same extract and kept current from the
+  # Geofabrik daily stream.
+  #
+  #   docker compose --profile nominatim up -d
+  #
+  # The first start imports the extract; it answers nothing until the log
+  # shows "Nominatim is ready to accept requests". Watch it with
+  #   docker compose logs -f nominatim
+  nominatim:
+    image: mediagis/nominatim:5.3.3
+    profiles: ["nominatim"]
+    restart: unless-stopped
+    # Postgres needs more than Docker's 64 MB default /dev/shm during import.
+    shm_size: 1g
+    environment:
+      # The importer's extract, mounted read-only below. With PBF_PATH (not
+      # PBF_URL) the image leaves the file alone after the import.
+      PBF_PATH: /pbf/region.osm.pbf
+      # Geofabrik's matching daily diffs. Empty means no updates.
+      REPLICATION_URL: ${NOMINATIM_REPLICATION_URL:-}
+      UPDATE_MODE: continuous
+      # full = addresses plus points of interest, so places are searchable by name.
+      IMPORT_STYLE: full
+      # Ranking: Wikipedia importance makes well-known places win ties.
+      # US postcodes are small.
+      IMPORT_WIKIPEDIA: ${NOMINATIM_IMPORT_WIKIPEDIA:-true}
+      IMPORT_US_POSTCODES: ${NOMINATIM_IMPORT_US_POSTCODES:-true}
+      # TIGER (US Census) house-number ranges: most homes have no house number in
+      # OSM, so without it an address search finds only the street. Positions are
+      # interpolated along the block. A US-wide download. Import-time only:
+      # changing it needs a re-import.
+      IMPORT_TIGER_ADDRESSES: ${NOMINATIM_IMPORT_TIGER:-true}
+      # Searches use the TIGER table only with this on (Nominatim's own setting,
+      # read from the environment). The image's import doesn't set it.
+      NOMINATIM_USE_US_TIGER_DATA: ${NOMINATIM_USE_US_TIGER_DATA:-yes}
+      THREADS: ${NOMINATIM_THREADS:-4}
+      # The image's Postgres defaults assume a large server (24 GB cache).
+      # These fit a state extract on a ~10 GB host; raise them on bigger ones.
+      POSTGRES_SHARED_BUFFERS: ${NOMINATIM_PG_SHARED_BUFFERS:-1GB}
+      POSTGRES_MAINTENANCE_WORK_MEM: ${NOMINATIM_PG_MAINTENANCE_WORK_MEM:-2GB}
+      POSTGRES_AUTOVACUUM_WORK_MEM: ${NOMINATIM_PG_AUTOVACUUM_WORK_MEM:-512MB}
+      POSTGRES_EFFECTIVE_CACHE_SIZE: ${NOMINATIM_PG_EFFECTIVE_CACHE_SIZE:-4GB}
+    volumes:
+      # Holds the import-finished marker too: recreating the container keeps the data.
+      - nominatim_db:/var/lib/postgresql/16/main
+      - osmdata:/pbf:ro
+    # No published port (API 8080, Postgres 5432): Caddy reaches the API over
+    # the compose network, so the image's default database password never
+    # leaves it.
+
 volumes:
   osmdata:
   tiles:
@@ -167,3 +218,4 @@ volumes:
   caddy_config:
   caddy_tailscale:
   overpass_db:
+  nominatim_db:

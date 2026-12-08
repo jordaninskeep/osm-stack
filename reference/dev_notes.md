@@ -1,5 +1,12 @@
 # Dev Notes
 
+## 2026-12-08 15:49 — Geocoding: a nominatim profile
+
+- **Why:** address search for a map app that already uses this stack's tiles; nothing leaves the host.
+- `mediagis/nominatim` (pinned), built from the importer's extract mounted read-only, daily Geofabrik updates. Tailnet listener only, under `/nominatim/`.
+- **TIGER on by default:** without it residential addresses resolved only to the street (most homes lack house numbers in OSM). Searches also need `NOMINATIM_USE_US_TIGER_DATA`, which the image never sets, so compose sets it.
+- Postgres sized for a ~10 GB host instead of the image's 24 GB-cache defaults.
+
 ## 2026-12-08 14:18 — Cron wrapper finds the switch script relative to itself
 
 - **Why:** the wrapper exec'd a fixed home-directory path, so on a host with the checkout elsewhere the switch would fail the first time the window opened.
