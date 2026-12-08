@@ -101,6 +101,18 @@ On the public listener `/api/*` is behind HTTP basic auth, one credential per
 person — see [docs/DEPLOY.md](docs/DEPLOY.md). On the tailnet it is open, like
 every other route there.
 
+## Geocoding
+
+The optional `nominatim` profile serves Nominatim's API on the tailnet listener
+under `/nominatim/` (not on the public listener):
+
+```bash
+curl -G https://<host>/nominatim/search --data-urlencode 'q=Schiller Park, Columbus' -d format=jsonv2
+```
+
+Built from the same extract, with Wikipedia ranking, US postcodes and TIGER
+house numbers; see [docs/DEPLOY.md §15](docs/DEPLOY.md#15-geocoding-nominatim).
+
 ## The map
 
 `https://<host>/map/` — MapLibre over the Planetiler basemap, with everything
