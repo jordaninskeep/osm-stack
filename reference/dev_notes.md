@@ -1,5 +1,10 @@
 # Dev Notes
 
+## 2026-12-08 14:18 — Cron wrapper finds the switch script relative to itself
+
+- **Why:** the wrapper exec'd a fixed home-directory path, so on a host with the checkout elsewhere the switch would fail the first time the window opened.
+- It now runs the sibling `switch-to-minutely.sh`, which already `cd`s to the repo root.
+
 ## 2026-12-08 18:11 — Moving the stack to another host
 
 - **Why:** the stack is moving off the VPS to a home Proxmox host, to free the VPS and sit beside the apps that use it.

@@ -39,4 +39,5 @@ if (( AGE >= MAX_AGE )); then
 fi
 
 echo "$(date -u +%FT%TZ) stream head is ${AGE}s old -- attempting switch"
-exec /home/jordan/osm-stack/scripts/switch-to-minutely.sh --apply
+# Sibling script, so the checkout can live anywhere.
+exec "$(dirname "$0")/switch-to-minutely.sh" --apply
