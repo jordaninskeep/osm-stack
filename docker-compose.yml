@@ -183,9 +183,17 @@ services:
       # full = addresses plus points of interest, so places are searchable by name.
       IMPORT_STYLE: full
       # Ranking: Wikipedia importance makes well-known places win ties.
-      # US postcodes are small. TIGER house numbers are off (a US-wide download).
+      # US postcodes are small.
       IMPORT_WIKIPEDIA: ${NOMINATIM_IMPORT_WIKIPEDIA:-true}
       IMPORT_US_POSTCODES: ${NOMINATIM_IMPORT_US_POSTCODES:-true}
+      # TIGER (US Census) house-number ranges: most homes have no house number in
+      # OSM, so without it an address search finds only the street. Positions are
+      # interpolated along the block. A US-wide download. Import-time only:
+      # changing it needs a re-import.
+      IMPORT_TIGER_ADDRESSES: ${NOMINATIM_IMPORT_TIGER:-true}
+      # Searches use the TIGER table only with this on (Nominatim's own setting,
+      # read from the environment). The image's import doesn't set it.
+      NOMINATIM_USE_US_TIGER_DATA: ${NOMINATIM_USE_US_TIGER_DATA:-yes}
       THREADS: ${NOMINATIM_THREADS:-4}
       # The image's Postgres defaults assume a large server (24 GB cache).
       # These fit a state extract on a ~10 GB host; raise them on bigger ones.
