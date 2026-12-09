@@ -794,3 +794,37 @@ docker compose --profile nominatim up -d
 
 Nominatim keeps no query log and the image runs Gunicorn without an access
 log, so searches are not recorded here.
+
+## 16. Routing (Valhalla)
+
+Optional. Car, bike and walking directions from the same extract, on the
+tailnet listener at `/valhalla/` only. The public listener has no route for it.
+
+```bash
+docker compose --profile valhalla up -d
+docker compose logs -f valhalla      # done at "Starting valhalla service"
+curl https://<host>/valhalla/status
+```
+
+The first start builds the routing graph into the `valhalla_files` volume. For a
+state extract that takes a few minutes and about 2 GB; serving needs a few
+hundred MB of memory.
+
+- **The extract is linked, not copied.** The image builds from any `*.pbf` in
+  `/custom_files`, so the entrypoint symlinks the importer's read-only file there.
+- **Freshness:** Valhalla has no replication stream. Routes reflect the extract
+  as of the last `pbf` job. To refresh, re-run the job and restart; the image
+  sees the changed checksum and rebuilds (no routing during the rebuild):
+
+  ```bash
+  docker compose --profile pbf run --rm pbf
+  docker compose --profile valhalla restart valhalla
+  ```
+
+  Overpass and Nominatim are unaffected: they read the extract only at import.
+- **Admin "errors"** (`NOT NULL constraint failed: admin_access.admin_id`) during
+  the build are expected for a regional extract; Valhalla says to ignore them.
+- **Elevation is off.** It would make bike and walk times hill-aware, at the cost
+  of a large download.
+- `VALHALLA_THREADS` (default 4) sets build and server threads. Lower it if the
+  build is killed for memory.

@@ -1,5 +1,12 @@
 # Dev Notes
 
+## 2026-12-08 21:50 — Routing: a valhalla profile
+
+- **Why:** directions for the map app, from the same host; nothing leaves it.
+- `valhalla-scripted` (pinned 3.9.3). Tailnet listener only, under `/valhalla/`.
+- **Extract by symlink:** the image only looks in `/custom_files`, its output volume; a symlink to the read-only extract avoids a second copy.
+- **No live updates:** Valhalla has no replication; `use_tiles_ignore_pbf=False` makes a restart after a new `pbf` job rebuild. Ohio built in ~2 min, 1.8 GB, ~235 MB to serve.
+
 ## 2026-12-08 15:49 — Geocoding: a nominatim profile
 
 - **Why:** address search for a map app that already uses this stack's tiles; nothing leaves the host.
