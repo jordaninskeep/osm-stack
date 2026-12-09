@@ -113,6 +113,19 @@ curl -G https://<host>/nominatim/search --data-urlencode 'q=Schiller Park, Colum
 Built from the same extract, with Wikipedia ranking, US postcodes and TIGER
 house numbers; see [docs/DEPLOY.md §15](docs/DEPLOY.md#15-geocoding-nominatim).
 
+## Routing
+
+The optional `valhalla` profile serves Valhalla's API on the tailnet listener
+under `/valhalla/` (not on the public listener):
+
+```bash
+curl https://<host>/valhalla/route -H 'Content-Type: application/json' \
+  -d '{"locations":[{"lat":39.9447,"lon":-82.9924},{"lat":39.9977,"lon":-83.0086}],"costing":"bicycle","units":"miles"}'
+```
+
+Car (`auto`), `bicycle` and `pedestrian`, among others. Routes reflect the
+extract's date; see [docs/DEPLOY.md §16](docs/DEPLOY.md#16-routing-valhalla).
+
 ## The map
 
 `https://<host>/map/` — MapLibre over the Planetiler basemap, with everything
