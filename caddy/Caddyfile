@@ -45,6 +45,12 @@ https://{$TS_DOMAIN} {
 		reverse_proxy nominatim:8080
 	}
 
+	# Valhalla's API (/route, /status, ...) under /valhalla/. Tailnet only, like
+	# Nominatim. 502 means the optional `valhalla` profile is not running.
+	handle_path /valhalla/* {
+		reverse_proxy valhalla:8002
+	}
+
 	# Overpass API-compatible endpoint, so a client changes only its base URL:
 	#   https://overpass-api.de/api/interpreter  ->  https://<this host>/api/interpreter
 	# Unauthenticated here, like every other route on the tailnet listener.

@@ -209,6 +209,34 @@ services:
     # the compose network, so the image's default database password never
     # leaves it.
 
+  # Routing (car, bike, walk), on the tailnet listener at /valhalla/. Built from
+  # the same extract; it does not follow the replication stream, so routes reflect
+  # the extract's date. Refresh: re-run the pbf job, then restart this service.
+  #
+  #   docker compose --profile valhalla up -d
+  #
+  # The first start builds the routing graph; it answers nothing until the log
+  # shows the service starting. Watch it with
+  #   docker compose logs -f valhalla
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+    profiles: ["valhalla"]
+    restart: unless-stopped
+    # The image builds from any *.pbf in /custom_files, which also holds its
+    # output. A symlink to the importer's read-only extract avoids a second copy.
+    entrypoint: ["sh", "-c", "ln -sf /pbf/region.osm.pbf /custom_files/region.osm.pbf && exec /valhalla/scripts/docker-entrypoint.sh build_tiles"]
+    environment:
+      # Rebuild when the extract's checksum changes (after a new pbf job), on restart.
+      use_tiles_ignore_pbf: "False"
+      # Thread count for the build and the server. Lower it if the build is killed.
+      server_threads: ${VALHALLA_THREADS:-4}
+      # Elevation (hill-aware bike and walk times) is a large extra download; off.
+      build_elevation: "False"
+    volumes:
+      - valhalla_files:/custom_files
+      - osmdata:/pbf:ro
+    # No published port (8002): Caddy reaches it over the compose network.
+
 volumes:
   osmdata:
   tiles:
@@ -219,3 +247,4 @@ volumes:
   caddy_tailscale:
   overpass_db:
   nominatim_db:
+  valhalla_files:
